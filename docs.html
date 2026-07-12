@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>obs-relay API Reference</title>
+<style>
+:root {
+  --bg: #040712;
+  --bg-2: #070b1b;
+  --panel: rgba(8, 13, 34, .82);
+  --panel-strong: rgba(7, 11, 30, .94);
+  --line: rgba(154, 194, 255, .18);
+  --line-strong: rgba(154, 194, 255, .34);
+  --text: #f6f9ff;
+  --muted: #aeb8d1;
+  --soft: #dce4f8;
+  --blue: #23d6ff;
+  --blue-2: #7ba8ff;
+  --pink: #ff5fcb;
+  --pink-2: #ff98de;
+  --green: #d0ff26;
+  --green-2: #92ff00;
+  --purple: #a955ff;
+  --orange: #ff9b57;
+  --red: #ff6b7f;
+  --yellow: #ffe561;
+  --get: #9dff63;
+  --post: #9a7cff;
+  --delete: #ff6b7f;
+  --ws: #4edfff;
+  --radius: 26px;
+  --radius-sm: 18px;
+  --mono: "SFMono-Regular", "JetBrains Mono", "IBM Plex Mono", Consolas, monospace;
+  --sans: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Arial Rounded MT Bold", "Trebuchet MS", "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 28px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.65;
+  background:
+    radial-gradient(circle at 10% 8%, rgba(35,214,255,.12), transparent 24rem),
+    radial-gradient(circle at 86% 5%, rgba(255,95,203,.17), transparent 28rem),
+    radial-gradient(circle at 88% 88%, rgba(208,255,38,.06), transparent 24rem),
+    linear-gradient(180deg, #050814 0%, #040712 100%);
+  overflow-x: hidden;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.82), rgba(0,0,0,.25));
+  opacity: .32;
+  z-index: -1;
+}
+::selection { background: var(--green); color: #050814; }
+a { color: inherit; }
+
+.mobile-topbar,
+.nav-scrim { display: none; }
+
+nav {
+  width: 292px;
+  min-width: 292px;
+  height: calc(100vh - 32px);
+  position: sticky;
+  top: 16px;
+  margin: 16px 0 16px 16px;
+  overflow-y: auto;
+  padding: 22px 0 34px;
+  border: 1px solid var(--line-strong);
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 22% 0%, rgba(35,214,255,.09), transparent 14rem),
+    radial-gradient(circle at 96% 10%, rgba(255,95,203,.11), transparent 16rem),
+    linear-gradient(180deg, rgba(8,13,34,.95), rgba(5,9,24,.98));
+  box-shadow: 0 24px 70px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.06);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154,194,255,.28) transparent;
+  z-index: 30;
+}
+nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: .22;
+}
+nav > * { position: relative; z-index: 1; }
+
+.nav-logo {
+  padding: 2px 20px 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.nav-logo .logo-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font: 900 1.55rem/1 var(--display);
+  letter-spacing: -.055em;
+  text-transform: none;
+  background: linear-gradient(180deg, #fff, #dce6ff 26%, #8ba4e5 36%, #fff 48%, #bdc9f1 68%, #fff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(35,214,255,.12));
+}
+.nav-logo .logo-top::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, var(--green), #ffe45b, var(--pink), var(--blue), var(--green));
+  box-shadow: 0 0 18px rgba(35,214,255,.2), inset 0 0 8px rgba(255,255,255,.3);
+}
+.nav-logo .logo-top span { color: inherit; }
+.nav-version {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  margin: 0;
+  padding: 4px 9px;
+  border: 1px solid rgba(208,255,38,.28);
+  border-radius: 999px;
+  background: rgba(208,255,38,.07);
+  color: var(--green);
+  font: 700 10px/1 var(--mono);
+  letter-spacing: .08em;
+}
+.nav-quicklinks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.nav-quicklinks a {
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,.1);
+  border-left: 1px solid rgba(255,255,255,.1);
+  border-radius: 999px;
+  background: rgba(255,255,255,.035);
+  color: var(--soft);
+  font: 800 10px/1 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.nav-quicklinks a:hover {
+  color: #111800;
+  border-color: rgba(208,255,38,.5);
+  background: var(--green);
+}
+nav section { margin-bottom: 8px; }
+.nav-section-label {
+  padding: 10px 20px 6px;
+  color: var(--blue-2);
+  font: 800 10px/1 var(--mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 7px 18px;
+  border-left: 2px solid transparent;
+  color: #97a4c0;
+  text-decoration: none;
+  font-size: 12.5px;
+  line-height: 1.25;
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+nav a:hover {
+  color: var(--text);
+  background: rgba(255,255,255,.035);
+  border-left-color: rgba(154,194,255,.4);
+}
+nav a.active {
+  color: var(--green);
+  border-left-color: var(--green);
+  background: linear-gradient(90deg, rgba(208,255,38,.09), transparent 88%);
+}
+.method-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-shadow: 0 0 10px currentColor;
+}
+.dot-get { color: var(--get); background: currentColor; }
+.dot-post { color: var(--post); background: currentColor; }
+.dot-delete { color: var(--delete); background: currentColor; }
+.dot-ws { color: var(--ws); background: currentColor; }
+
+main {
+  width: min(1180px, calc(100% - 324px));
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 30px 34px 70px;
+  overflow: visible;
+}
+.page-header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 360px;
+  margin: 0 0 42px;
+  padding: 52px 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(35,214,255,.22), transparent 16rem),
+    radial-gradient(circle at 84% 14%, rgba(255,95,203,.27), transparent 22rem),
+    radial-gradient(circle at 78% 82%, rgba(208,255,38,.1), transparent 15rem),
+    radial-gradient(circle at 56% 48%, rgba(98,124,255,.32), transparent 28rem),
+    linear-gradient(135deg, rgba(10,20,48,.98), rgba(6,10,36,.96) 38%, rgba(21,16,54,.96) 100%);
+  box-shadow: 0 24px 80px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.page-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(180deg, rgba(156,199,255,.34) 0 2px, transparent 2px 15px),
+    radial-gradient(circle at 82% 45%, rgba(255,95,203,.19), transparent 36%);
+  mask-image: radial-gradient(circle at 82% 48%, black 0 34%, transparent 35%);
+  opacity: .9;
+  z-index: -2;
+}
+.page-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 32px 32px;
+  opacity: .2;
+  z-index: -1;
+}
+.docs-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid rgba(208,255,38,.34);
+  border-radius: 999px;
+  background: rgba(7,11,30,.48);
+  color: var(--green);
+  font: 800 11px/1 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.docs-kicker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green-2);
+  box-shadow: 0 0 14px var(--green-2);
+}
+.page-header h1 {
+  margin: 0 0 10px;
+  max-width: 850px;
+  font: 900 clamp(3rem, 7vw, 6.4rem)/.92 var(--display);
+  letter-spacing: -.07em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff 0%, #dce6ff 22%, #829ce0 31%, #fff 40%, #fefefe 45%, #788ab8 58%, #f0f4ff 72%, #fff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 28px rgba(35,214,255,.12), 2px 2px 0 rgba(255,95,203,.12);
+  filter: drop-shadow(0 5px 14px rgba(0,0,0,.26));
+}
+.page-header h1 span {
+  display: block;
+  margin-top: 4px;
+  color: transparent;
+  background: linear-gradient(90deg, var(--pink), #ff9ce1 42%, #d5a1ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  font-size: .48em;
+  letter-spacing: -.045em;
+}
+.page-header p {
+  max-width: 760px;
+  margin: 0;
+  color: #d2dbef;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.65;
+}
+.base-url-bar {
+  display: inline-flex;
+  align-items: stretch;
+  max-width: 100%;
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(154,194,255,.24);
+  border-radius: 14px;
+  background: rgba(3,7,20,.72);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  font: 700 12px/1.3 var(--mono);
+}
+.base-url-bar .label {
+  padding: 11px 13px;
+  background: rgba(255,255,255,.055);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.base-url-bar .url {
+  padding: 11px 15px;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+}
+
+.api-section {
+  margin-bottom: 58px;
+  content-visibility: auto;
+  contain-intrinsic-size: 900px;
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+.section-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 0 22px rgba(35,214,255,.05);
+  font-size: 20px;
+}
+.section-header h2 {
+  margin: 0 0 2px;
+  font: 800 clamp(1.55rem, 3vw, 2.15rem)/1 var(--display);
+  letter-spacing: -.045em;
+  color: #f7fbff;
+}
+.section-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.concept-box,
+.callout {
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015)),
+    rgba(7,11,30,.78);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.concept-box {
+  margin-bottom: 22px;
+  padding: 20px 22px;
+  border: 1px solid rgba(169,85,255,.22);
+  border-left: 3px solid var(--purple);
+  color: #c6cfe5;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.concept-box strong { color: #fff; }
+.callout {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.callout-info { border: 1px solid rgba(35,214,255,.2); color: #b5e9f6; background-color: rgba(35,214,255,.035); }
+.callout-warn { border: 1px solid rgba(255,229,97,.2); color: #e6d69f; background-color: rgba(255,229,97,.035); }
+.callout-tip { border: 1px solid rgba(208,255,38,.18); color: #c9e69f; background-color: rgba(208,255,38,.035); }
+.callout-icon { flex: 0 0 auto; margin-top: 1px; font-size: 16px; }
+
+.endpoint {
+  margin-bottom: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)),
+    rgba(6,10,27,.9);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 14px 38px rgba(0,0,0,.18);
+  contain: layout paint;
+}
+.endpoint:hover { border-color: rgba(154,194,255,.3); }
+.endpoint-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 17px 19px;
+  cursor: default;
+  user-select: text;
+}
+.endpoint-header > div { min-width: 0; }
+.method-badge {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  padding: 6px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 800 10px/1 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  box-shadow: 0 0 16px rgba(255,255,255,.025);
+}
+.badge-get { color: var(--get); background: rgba(157,255,99,.07); }
+.badge-post { color: #b39aff; background: rgba(154,124,255,.08); }
+.badge-delete { color: var(--delete); background: rgba(255,107,127,.08); }
+.badge-ws { color: var(--ws); background: rgba(78,223,255,.07); }
+.endpoint-path {
+  margin: 0 0 4px;
+  color: var(--text);
+  font: 600 13.5px/1.45 var(--mono);
+  overflow-wrap: anywhere;
+}
+.endpoint-path .param { color: var(--orange); }
+.endpoint-desc { color: var(--muted); font-size: 13px; }
+.endpoint-body {
+  padding: 0 19px 19px;
+  border-top: 1px solid var(--line);
+}
+.code-group { margin-top: 16px; }
+.code-tabs { display: flex; gap: 2px; margin-bottom: -1px; overflow-x: auto; }
+.code-tab {
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+  background: rgba(255,255,255,.025);
+  color: var(--muted);
+  font: 700 10px/1 var(--mono);
+  cursor: pointer;
+}
+.code-tab.active { color: var(--text); border-color: var(--line-strong); background: #080d20; }
+pre {
+  max-width: 100%;
+  margin: 0;
+  padding: 16px 17px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid rgba(154,194,255,.18);
+  border-radius: 12px;
+  background: #030715;
+  color: #d7e4f1;
+  font: 500 12px/1.7 var(--mono);
+  white-space: pre;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(154,194,255,.32) transparent;
+}
+.c-comment { color: #687495; }
+.c-method { color: #b39aff; }
+.c-url { color: var(--blue); }
+.c-key { color: var(--pink-2); }
+.c-str { color: #b8ff7d; }
+.c-num { color: var(--orange); }
+.c-kw { color: var(--yellow); }
+.c-resp { color: #94a0b8; }
+.response-label {
+  margin: 15px 0 7px;
+  color: var(--blue-2);
+  font: 800 10px/1 var(--mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+pre.response {
+  border-left: 3px solid var(--green);
+  border-radius: 3px 12px 12px 3px;
+}
+code {
+  padding: 2px 6px;
+  border: 1px solid rgba(154,194,255,.2);
+  border-radius: 5px;
+  background: rgba(255,255,255,.035);
+  color: var(--blue);
+  font: 600 11px/1.4 var(--mono);
+  overflow-wrap: anywhere;
+}
+.params-table,
+.osc-table {
+  width: 100%;
+  margin: 14px 0;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12.5px;
+}
+.params-table th,
+.osc-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(255,255,255,.03);
+  color: var(--muted);
+  text-align: left;
+  font: 800 9px/1.2 var(--mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.params-table td,
+.osc-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(154,194,255,.1);
+  vertical-align: top;
+}
+.params-table tr:last-child td,
+.osc-table tr:last-child td { border-bottom: 0; }
+.osc-table tr:hover td { background: rgba(255,255,255,.014); }
+.param-name,
+.osc-addr { color: var(--orange); font: 600 11px/1.45 var(--mono); }
+.osc-addr { color: var(--blue); }
+.param-type,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font: 700 9.5px/1 var(--mono);
+}
+.param-type { color: #b39aff; background: rgba(154,124,255,.1); }
+.param-required { color: var(--red); font-size: 10px; font-weight: 700; }
+.param-optional { color: var(--muted); font-size: 10px; }
+.param-desc { color: #b6bfd2; }
+.osc-val { color: var(--orange); font: 600 10.5px/1.4 var(--mono); }
+.tag-send { color: #b39aff; background: rgba(154,124,255,.12); }
+.tag-recv { color: var(--green); background: rgba(208,255,38,.08); }
+.ws-cmd {
+  margin-bottom: 13px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255,255,255,.018);
+}
+.ws-cmd-header {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(35,214,255,.035);
+  color: var(--blue);
+  font: 700 11px/1.3 var(--mono);
+}
+.ws-cmd pre { border: 0; border-radius: 0; }
+
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(154,194,255,.26); border-radius: 999px; }
+
+@media (max-width: 1040px) {
+  nav { width: 260px; min-width: 260px; }
+  main { width: calc(100% - 292px); padding-left: 24px; padding-right: 24px; }
+  .page-header { padding: 44px 34px; }
+}
+
+@media (max-width: 820px) {
+  html { scroll-padding-top: 86px; }
+  body { display: block; }
+  .mobile-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 66px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line-strong);
+    background: rgba(5,9,24,.92);
+    backdrop-filter: blur(12px);
+  }
+  .mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font: 900 1.15rem/1 var(--display);
+    letter-spacing: -.045em;
+  }
+  .mobile-brand::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: conic-gradient(from 30deg, var(--green), #ffe45b, var(--pink), var(--blue), var(--green));
+    box-shadow: 0 0 16px rgba(35,214,255,.18);
+  }
+  .mobile-actions { display: flex; align-items: center; gap: 8px; }
+  .mobile-home,
+  .menu-toggle {
+    min-height: 42px;
+    padding: 10px 13px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    color: var(--text);
+    font: 800 10px/1 var(--mono);
+    letter-spacing: .06em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+  .menu-toggle { color: #121800; background: var(--green); border-color: rgba(208,255,38,.6); cursor: pointer; }
+  .nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 68;
+    display: block;
+    background: rgba(0,0,0,.6);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  nav {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    bottom: 8px;
+    z-index: 70;
+    width: min(330px, calc(100vw - 42px));
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    transform: translateX(calc(-100% - 20px));
+    transition: transform .2s ease;
+    box-shadow: 22px 0 70px rgba(0,0,0,.52);
+  }
+  body.nav-open nav { transform: translateX(0); }
+  body.nav-open .nav-scrim { opacity: 1; pointer-events: auto; }
+  body.nav-open { overflow: hidden; }
+  main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 18px 14px 58px;
+  }
+  .page-header {
+    min-height: 0;
+    margin-bottom: 34px;
+    padding: 34px 24px 38px;
+    border-radius: 24px;
+  }
+  .page-header::before { opacity: .62; }
+  .page-header h1 { font-size: clamp(2.8rem, 14vw, 5rem); }
+  .page-header h1 span { font-size: .45em; line-height: 1.02; }
+  
+
+@media (max-width: 520px) {
+  .mobile-home { display: none; }
+  .mobile-topbar { min-height: 62px; padding: 9px 10px; }
+  main { padding: 12px 10px 48px; }
+  .page-header { padding: 28px 18px 30px; border-radius: 20px; }
+  .docs-kicker { font-size: 9px; padding: 9px 11px; }
+  .page-header h1 { font-size: clamp(2.55rem, 15vw, 4rem); }
+  .page-header p { font-size: .97rem; }
+  .base-url-bar { display: grid; grid-template-columns: auto minmax(0,1fr); border-radius: 12px; }
+  .section-header { gap: 10px; margin-bottom: 18px; }
+  .section-icon { width: 40px; height: 40px; border-radius: 12px; }
+  .section-header h2 { font-size: 1.55rem; }
+  .section-desc { font-size: 12px; line-height: 1.45; }
+  .endpoint-header { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 10px; }
+  .method-badge { padding: 6px 8px; }
+  .endpoint-path { font-size: 12.5px; }
+  .endpoint-desc { font-size: 12px; line-height: 1.45; }
+  .callout { padding: 13px 14px; }
+  .concept-box { padding: 17px 16px; }
+  pre { padding: 14px 13px; font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<!-- ── SIDEBAR ─────────────────────────────────────────────── -->
+<div class="mobile-topbar"><a class="mobile-brand" href="index.html">obs-relay docs</a><div class="mobile-actions"><a class="mobile-home" href="index.html">Home</a><button aria-controls="api-nav" aria-expanded="false" class="menu-toggle" type="button">Menu</button></div></div><div aria-hidden="true" class="nav-scrim"></div><nav id="api-nav">
+<div class="nav-logo">
+<!-- <div class="logo-top">drop-zone-ops</div> -->
+<div class="logo-top">obs<span>-relay</span></div>
+<div class="nav-version">v1.0.0</div>
+</div><div class="nav-quicklinks"><a href="index.html">Home</a><a href="GETTING_STARTED.html">Setup</a></div>
+<section>
+<div class="nav-section-label">System</div>
+<a href="#health"><span class="method-dot dot-get"></span>Health Check</a>
+<a href="#obs-version"><span class="method-dot dot-get"></span>OBS Version</a>
+</section>
+<section>
+<div class="nav-section-label">Scenes</div>
+<a href="#scenes-list"><span class="method-dot dot-get"></span>List Scenes</a>
+<a href="#scene-current"><span class="method-dot dot-get"></span>Current Scene</a>
+<a href="#scene-switch"><span class="method-dot dot-post"></span>Switch Scene</a>
+<a href="#studio-mode"><span class="method-dot dot-post"></span>Studio Mode</a>
+<a href="#studio-transition"><span class="method-dot dot-post"></span>Transition</a>
+</section>
+<section>
+<div class="nav-section-label">Presets</div>
+<a href="#presets-list"><span class="method-dot dot-get"></span>List Presets</a>
+<a href="#preset-activate"><span class="method-dot dot-post"></span>Activate Preset</a>
+</section>
+<section>
+<div class="nav-section-label">Playlists</div>
+<a href="#playlists-concept"><span class="method-dot dot-get"></span>How Playlists Work</a>
+<a href="#playlists-list"><span class="method-dot dot-get"></span>List Playlists</a>
+<a href="#playlists-status"><span class="method-dot dot-get"></span>Playback Status</a>
+<a href="#playlist-create"><span class="method-dot dot-post"></span>Create Playlist</a>
+<a href="#playlist-upload"><span class="method-dot dot-post"></span>Upload .m3u File</a>
+<a href="#playlist-activate"><span class="method-dot dot-post"></span>Activate Playlist</a>
+<a href="#playlist-next"><span class="method-dot dot-post"></span>Next Track</a>
+<a href="#playlist-prev"><span class="method-dot dot-post"></span>Previous Track</a>
+<a href="#playlist-seek"><span class="method-dot dot-post"></span>Seek to Position</a>
+<a href="#playlist-delete"><span class="method-dot dot-delete"></span>Delete Playlist</a>
+</section>
+<section>
+<div class="nav-section-label">Audio</div>
+<a href="#volume-set"><span class="method-dot dot-post"></span>Set Volume</a>
+<a href="#mute-set"><span class="method-dot dot-post"></span>Mute / Unmute</a>
+</section>
+<section>
+<div class="nav-section-label">Streaming</div>
+<a href="#stream-status"><span class="method-dot dot-get"></span>Stream Status</a>
+<a href="#stream-start"><span class="method-dot dot-post"></span>Start Stream</a>
+<a href="#stream-stop"><span class="method-dot dot-post"></span>Stop Stream</a>
+</section>
+<section>
+<div class="nav-section-label">WebSocket</div>
+<a href="#ws-connect"><span class="method-dot dot-ws"></span>Connect</a>
+<a href="#ws-commands"><span class="method-dot dot-ws"></span>Commands</a>
+<a href="#ws-events"><span class="method-dot dot-ws"></span>Events</a>
+</section>
+<section>
+<div class="nav-section-label">OSC / TouchOSC</div>
+<a href="#osc-status"><span class="method-dot dot-get"></span>OSC Status</a>
+<a href="#osc-map"><span class="method-dot dot-ws"></span>Address Map</a>
+</section>
+</nav>
+<!-- ── MAIN ───────────────────────────────────────────────── -->
+<main>
+<div class="page-header"><div class="docs-kicker">OBS automation interface</div>
+<h1>obs-relay <span>API Reference</span></h1>
+<p>Complete endpoint documentation for remote OBS control — scenes, transitions, playlists, audio, streaming, WebSocket relay, and TouchOSC bridge.</p>
+<div class="base-url-bar">
+<span class="label">Base URL</span>
+<span class="url">http://localhost:8080</span>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SYSTEM                                                  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="system">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(74,222,128,0.1);">🟢</div>
+<div>
+<h2>System</h2>
+<div class="section-desc">Connection health and version info</div>
+</div>
+</div>
+<!-- Health -->
+<div class="endpoint" id="health">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/health</div>
+<div class="endpoint-desc">OBS connection status, active WebSocket clients, OSC bridge state</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/health</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"status"</span>:       <span class="c-str">"ok"</span>,
+  <span class="c-key">"obs_connected"</span>: <span class="c-kw">true</span>,
+  <span class="c-key">"ws_clients"</span>:    <span class="c-num">2</span>,
+  <span class="c-key">"osc_active"</span>:    <span class="c-kw">true</span>
+}</pre>
+</div>
+</div>
+<!-- Version -->
+<div class="endpoint" id="obs-version">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/obs/version</div>
+<div class="endpoint-desc">OBS Studio version, WebSocket protocol version, platform</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/obs/version</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"obs_version"</span>:           <span class="c-str">"30.1.2"</span>,
+  <span class="c-key">"obs_web_socket_version"</span>: <span class="c-str">"5.4.2"</span>,
+  <span class="c-key">"platform"</span>:              <span class="c-str">"macos"</span>
+}</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- SCENES                                                  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="scenes">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(124,111,255,0.1);">🎬</div>
+<div>
+<h2>Scenes</h2>
+<div class="section-desc">Direct OBS scene control. Scene names must match exactly what's in OBS.</div>
+</div>
+</div>
+<div class="callout callout-info">
+<div class="callout-icon">💡</div>
+<div>Scene names are <strong>case-sensitive</strong> and must match your OBS scene names exactly. Use <code>GET /obs/scenes</code> to see the exact names OBS has registered.</div>
+</div>
+<!-- List Scenes -->
+<div class="endpoint" id="scenes-list">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/obs/scenes</div>
+<div class="endpoint-desc">List all scenes in OBS with their index order</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/obs/scenes</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">[
+  { <span class="c-key">"name"</span>: <span class="c-str">"Live"</span>,        <span class="c-key">"index"</span>: <span class="c-num">0</span> },
+  { <span class="c-key">"name"</span>: <span class="c-str">"BRB"</span>,         <span class="c-key">"index"</span>: <span class="c-num">1</span> },
+  { <span class="c-key">"name"</span>: <span class="c-str">"Standby"</span>,     <span class="c-key">"index"</span>: <span class="c-num">2</span> },
+  { <span class="c-key">"name"</span>: <span class="c-str">"Intermission"</span>, <span class="c-key">"index"</span>: <span class="c-num">3</span> },
+  { <span class="c-key">"name"</span>: <span class="c-str">"EndCard"</span>,     <span class="c-key">"index"</span>: <span class="c-num">4</span> }
+]</pre>
+</div>
+</div>
+<!-- Current Scene -->
+<div class="endpoint" id="scene-current">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/obs/scene/current</div>
+<div class="endpoint-desc">What scene is currently on program output</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/obs/scene/current</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"scene"</span>: <span class="c-str">"Live"</span> }</pre>
+</div>
+</div>
+<!-- Switch Scene -->
+<div class="endpoint" id="scene-switch">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/scene/<span class="param">{scene_name}</span></div>
+<div class="endpoint-desc">Immediately switch to the named scene using OBS's active transition</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="callout callout-tip">
+<div class="callout-icon">✨</div>
+<div>The <strong>fade/transition effect</strong> comes from OBS, not this API. Set your transition type and duration in OBS (Scene Transitions panel) — obs-relay just triggers it. A 500ms fade is a good default.</div>
+</div>
+<table class="params-table">
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+<tr>
+<td class="param-name">scene_name</td>
+<td><span class="param-type">string</span></td>
+<td><span class="param-required">required</span></td>
+<td class="param-desc">Exact OBS scene name (URL path segment)</td>
+</tr>
+</table>
+<div class="code-group">
+<pre><span class="c-comment"># Switch to your live scene</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/scene/Live</span>
+
+<span class="c-comment"># Switch to BRB screen</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/scene/BRB</span>
+
+<span class="c-comment"># Scene names with spaces need URL encoding</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/scene/My%20Scene</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"scene"</span>: <span class="c-str">"Live"</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> }</pre>
+</div>
+</div>
+<!-- Studio Mode -->
+<div class="endpoint" id="studio-mode">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/studio/enable</div>
+<div class="endpoint-desc">Enable or disable Studio Mode (preview → program workflow)</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="callout callout-info">
+<div class="callout-icon">🎥</div>
+<div>Studio Mode gives you a <strong>preview</strong> scene you can set up privately, then cut to program when ready. Great for pre-loading the next video segment without the audience seeing it.</div>
+</div>
+<table class="params-table">
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+<tr>
+<td class="param-name">enabled</td>
+<td><span class="param-type">bool</span></td>
+<td><code>true</code></td>
+<td class="param-desc">Query param — true to enable, false to disable</td>
+</tr>
+</table>
+<div class="code-group">
+<pre><span class="c-comment"># Enable studio mode</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">"http://localhost:8080/obs/studio/enable?enabled=true"</span>
+
+<span class="c-comment"># Disable studio mode</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">"http://localhost:8080/obs/studio/enable?enabled=false"</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"studio_mode"</span>: <span class="c-kw">true</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> }</pre>
+</div>
+</div>
+<!-- Transition -->
+<div class="endpoint" id="studio-transition">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/studio/transition</div>
+<div class="endpoint-desc">Cut the preview scene to program output (Studio Mode only)</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-comment"># Workflow: set up preview, then cut when ready</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">"http://localhost:8080/obs/studio/enable?enabled=true"</span>
+<span class="c-comment"># ... configure your preview scene in OBS ...</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/studio/transition</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"status"</span>: <span class="c-str">"transitioned"</span> }</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- PRESETS                                                 -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="presets-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(250,204,21,0.1);">⚡</div>
+<div>
+<h2>Scene Presets</h2>
+<div class="section-desc">Named broadcast states that combine scene switches with side effects (auto-mute, playlist activation)</div>
+</div>
+</div>
+<div class="callout callout-tip">
+<div class="callout-icon">🎯</div>
+<div>Presets are the <strong>high-level control surface</strong> — you activate "brb" and it switches the scene, mutes the mic, and queues the BRB loop, all in one call. Configure them in <code>config.yaml</code> to match your OBS scene names.</div>
+</div>
+<!-- List Presets -->
+<div class="endpoint" id="presets-list">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/presets</div>
+<div class="endpoint-desc">List all registered scene presets and their OBS scene mappings</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/presets</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">[
+  {
+    <span class="c-key">"name"</span>:        <span class="c-str">"live"</span>,
+    <span class="c-key">"scene_name"</span>:  <span class="c-str">"Live"</span>,
+    <span class="c-key">"description"</span>: <span class="c-str">"Main live broadcast scene"</span>,
+    <span class="c-key">"playlist"</span>:    <span class="c-kw">null</span>,
+    <span class="c-key">"hotkey"</span>:      <span class="c-str">"/obs/scene/live"</span>,
+    <span class="c-key">"actions"</span>:     []
+  },
+  {
+    <span class="c-key">"name"</span>:        <span class="c-str">"brb"</span>,
+    <span class="c-key">"scene_name"</span>:  <span class="c-str">"BRB"</span>,
+    <span class="c-key">"description"</span>: <span class="c-str">"Be Right Back screen"</span>,
+    <span class="c-key">"playlist"</span>:    <span class="c-kw">null</span>,
+    <span class="c-key">"hotkey"</span>:      <span class="c-str">"/obs/scene/brb"</span>,
+    <span class="c-key">"actions"</span>: [
+      { <span class="c-key">"type"</span>: <span class="c-str">"set_mute"</span>, <span class="c-key">"params"</span>: { <span class="c-key">"source_name"</span>: <span class="c-str">"Mic"</span>, <span class="c-key">"muted"</span>: <span class="c-kw">true</span> } }
+    ]
+  },
+  <span class="c-comment">// ... standby, intermission, end_card ...</span>
+]</pre>
+</div>
+</div>
+<!-- Activate Preset -->
+<div class="endpoint" id="preset-activate">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/presets/<span class="param">{preset_name}</span>/activate</div>
+<div class="endpoint-desc">Activate a preset — switches scene and runs all configured side effects</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-comment"># Go live</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/presets/live/activate</span>
+
+<span class="c-comment"># BRB (also auto-mutes Mic per preset config)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/presets/brb/activate</span>
+
+<span class="c-comment"># Standby / holding screen</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/presets/standby/activate</span>
+
+<span class="c-comment"># Intermission (activates linked playlist)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/presets/intermission/activate</span>
+
+<span class="c-comment"># End of show slate</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/presets/end_card/activate</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"preset"</span>: <span class="c-str">"brb"</span>,
+  <span class="c-key">"actions"</span>: [
+    { <span class="c-key">"action"</span>: <span class="c-str">"switch_scene"</span>, <span class="c-key">"scene"</span>: <span class="c-str">"BRB"</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> },
+    { <span class="c-key">"action"</span>: <span class="c-str">"set_mute"</span>, <span class="c-key">"source"</span>: <span class="c-str">"Mic"</span>, <span class="c-key">"muted"</span>: <span class="c-kw">true</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> }
+  ]
+}</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- PLAYLISTS                                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="playlists-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(244,114,182,0.1);">📼</div>
+<div>
+<h2>Playlists</h2>
+<div class="section-desc">M3U-based video playlist management with hot-swap between channels</div>
+</div>
+</div>
+<!-- Concept explanation -->
+<div class="concept-box" id="playlists-concept">
+<strong>How playlists work in obs-relay:</strong><br/><br/> A playlist is a named list of video files (or URLs). When you <em>activate</em> a playlist, obs-relay loads the first item into your OBS <strong>Media Source</strong> input. When
+                that video finishes (or you call <code>/next</code>), obs-relay loads the next file into the same source — OBS plays it automatically.<br/><br/>
+<strong>The key concept:</strong> obs-relay controls <em>what file</em> is loaded into OBS, not OBS's internal playback. You need a Media Source in OBS named <code>MediaSource</code> (or whatever you set in <code>config.yaml</code> under
+                <code>playlist.source_name</code>). That source lives in your scene, and obs-relay keeps swapping files into it.<br/><br/>
+<strong>Multiple playlists</strong> are like TV channels — you define a "main" playlist, an "intermission" playlist, a "pre-show" playlist, etc. Switching between them is like Pluto.tv changing channels.
+            </div>
+<div class="callout callout-warn">
+<div class="callout-icon">⚠️</div>
+<div>Make sure you have a <strong>Media Source</strong> in OBS with the name matching <code>playlist.source_name</code> in your <code>config.yaml</code> (default: <code>MediaSource</code>). The source should be set to a local file. obs-relay
+                    will override that file path on each track change.</div>
+</div>
+<!-- List Playlists -->
+<div class="endpoint" id="playlists-list">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/playlists</div>
+<div class="endpoint-desc">List all loaded playlists with their tracks and metadata</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/playlists</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"main"</span>: {
+    <span class="c-key">"name"</span>:       <span class="c-str">"main"</span>,
+    <span class="c-key">"item_count"</span>: <span class="c-num">6</span>,
+    <span class="c-key">"loop"</span>:       <span class="c-kw">true</span>,
+    <span class="c-key">"shuffle"</span>:    <span class="c-kw">false</span>,
+    <span class="c-key">"items"</span>: [
+      { <span class="c-key">"path"</span>: <span class="c-str">"/media/holding.mp4"</span>, <span class="c-key">"title"</span>: <span class="c-str">"Pre-Show Holding"</span>, <span class="c-key">"duration"</span>: <span class="c-num">-1</span> },
+      { <span class="c-key">"path"</span>: <span class="c-str">"/media/intro.mp4"</span>,   <span class="c-key">"title"</span>: <span class="c-str">"Intro Bumper"</span>,     <span class="c-key">"duration"</span>: <span class="c-num">15</span>  },
+      { <span class="c-key">"path"</span>: <span class="c-str">"/media/block1.mp4"</span>, <span class="c-key">"title"</span>: <span class="c-str">"Content Block 1"</span>,  <span class="c-key">"duration"</span>: <span class="c-num">3600</span> }
+    ]
+  },
+  <span class="c-key">"intermission"</span>: {
+    <span class="c-key">"name"</span>:       <span class="c-str">"intermission"</span>,
+    <span class="c-key">"item_count"</span>: <span class="c-num">3</span>,
+    <span class="c-key">"loop"</span>:       <span class="c-kw">true</span>,
+    <span class="c-key">"shuffle"</span>:    <span class="c-kw">false</span>,
+    <span class="c-key">"items"</span>: [ <span class="c-comment">/* ... */</span> ]
+  }
+}</pre>
+</div>
+</div>
+<!-- Status -->
+<div class="endpoint" id="playlists-status">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/playlists/status</div>
+<div class="endpoint-desc">Current playback state — which playlist is active, which track is playing, position</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/playlists/status</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"active_playlist"</span>: <span class="c-str">"main"</span>,
+  <span class="c-key">"position"</span>:        <span class="c-num">2</span>,
+  <span class="c-key">"total_items"</span>:     <span class="c-num">6</span>,
+  <span class="c-key">"loop"</span>:            <span class="c-kw">true</span>,
+  <span class="c-key">"shuffle"</span>:         <span class="c-kw">false</span>,
+  <span class="c-key">"current_item"</span>: {
+    <span class="c-key">"path"</span>:     <span class="c-str">"/media/block1.mp4"</span>,
+    <span class="c-key">"title"</span>:    <span class="c-str">"Content Block 1"</span>,
+    <span class="c-key">"duration"</span>: <span class="c-num">3600</span>
+  }
+}</pre>
+</div>
+</div>
+<!-- Create Playlist -->
+<div class="endpoint" id="playlist-create">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/create</div>
+<div class="endpoint-desc">Create a playlist on-the-fly by sending a JSON list of file paths or URLs</div>
+</div>
+</div>
+<div class="endpoint-body">
+<table class="params-table">
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+<tr>
+<td class="param-name">name</td>
+<td><span class="param-type">string</span></td>
+<td><span class="param-required">required</span></td>
+<td class="param-desc">Unique name for this playlist</td>
+</tr>
+<tr>
+<td class="param-name">items</td>
+<td><span class="param-type">string[]</span></td>
+<td><span class="param-required">required</span></td>
+<td class="param-desc">Array of local file paths or HTTP/RTMP URLs</td>
+</tr>
+<tr>
+<td class="param-name">loop</td>
+<td><span class="param-type">bool</span></td>
+<td><span class="param-optional">optional</span></td>
+<td class="param-desc">Loop when end is reached (default: true)</td>
+</tr>
+<tr>
+<td class="param-name">save</td>
+<td><span class="param-type">bool</span></td>
+<td><span class="param-optional">optional</span></td>
+<td class="param-desc">Save to disk as .m3u file (default: false)</td>
+</tr>
+</table>
+<div class="code-group">
+<pre><span class="c-comment"># Create a simple content block playlist from local files</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/create</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{
+    "name": "friday-night",
+    "items": [
+      "/media/intro.mp4",
+      "/media/episode-01.mp4",
+      "/media/bumper.mp4",
+      "/media/episode-02.mp4",
+      "/media/outro.mp4"
+    ],
+    "loop": false,
+    "save": true
+  }'</span>
+
+<span class="c-comment"># Create a looping ambient playlist from HTTP streams</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/create</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{
+    "name": "ambient-loop",
+    "items": [
+      "https://example.com/streams/ambient-a.mp4",
+      "https://example.com/streams/ambient-b.mp4"
+    ],
+    "loop": true
+  }'</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"name"</span>:       <span class="c-str">"friday-night"</span>,
+  <span class="c-key">"item_count"</span>: <span class="c-num">5</span>,
+  <span class="c-key">"status"</span>:     <span class="c-str">"created"</span>
+}</pre>
+</div>
+</div>
+<!-- Upload .m3u -->
+<div class="endpoint" id="playlist-upload">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/upload</div>
+<div class="endpoint-desc">Upload an existing .m3u or .m3u8 file from disk</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="callout callout-info">
+<div class="callout-icon">📁</div>
+<div>You can also just drop .m3u files directly into the <code>playlists/</code> folder and restart the server — they're auto-loaded on startup. Upload is for adding playlists at runtime without a restart.</div>
+</div>
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/upload</span> \
+  -F <span class="c-str">"file=@/path/to/my-show.m3u"</span></pre>
+</div>
+<div class="response-label">Example .m3u file format</div>
+<pre><span class="c-comment">#EXTM3U</span>
+
+<span class="c-comment">#EXTINF:15,Intro Bumper</span>
+/media/intro.mp4
+
+<span class="c-comment">#EXTINF:3600,Main Content</span>
+/media/main-show.mp4
+
+<span class="c-comment">#EXTINF:-1,Outro (unknown duration)</span>
+/media/outro.mp4</pre>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"name"</span>: <span class="c-str">"my-show"</span>, <span class="c-key">"item_count"</span>: <span class="c-num">3</span>, <span class="c-key">"status"</span>: <span class="c-str">"uploaded"</span> }</pre>
+</div>
+</div>
+<!-- Activate Playlist -->
+<div class="endpoint" id="playlist-activate">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/<span class="param">{name}</span>/activate</div>
+<div class="endpoint-desc">Switch to a playlist, loading its first (or specified) track into OBS</div>
+</div>
+</div>
+<div class="endpoint-body">
+<table class="params-table">
+<tr>
+<th>Parameter</th>
+<th>Type</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+<tr>
+<td class="param-name">position</td>
+<td><span class="param-type">int</span></td>
+<td><code>0</code></td>
+<td class="param-desc">Query param — which track to start at (0-indexed)</td>
+</tr>
+</table>
+<div class="code-group">
+<pre><span class="c-comment"># Activate main playlist from track 0</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/main/activate</span>
+
+<span class="c-comment"># Switch to intermission playlist (Pluto.tv channel change)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/intermission/activate</span>
+
+<span class="c-comment"># Activate main playlist but start at track 3 (0-indexed)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">"http://localhost:8080/playlists/main/activate?position=3"</span>
+
+<span class="c-comment"># Switch to a pre-show holding playlist</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/pre-show/activate</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"playlist"</span>: <span class="c-str">"main"</span>,
+  <span class="c-key">"position"</span>: <span class="c-num">0</span>,
+  <span class="c-key">"track"</span>:    <span class="c-str">"Pre-Show Holding Screen"</span>
+}</pre>
+</div>
+</div>
+<!-- Next -->
+<div class="endpoint" id="playlist-next">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/next</div>
+<div class="endpoint-desc">Advance to the next track in the active playlist. Loops back if at the end and loop=true.</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/next</span></pre>
+</div>
+<div class="response-label">Response — track advanced</div>
+<pre class="response">{ <span class="c-key">"track"</span>: <span class="c-str">"Content Block 2"</span>, <span class="c-key">"status"</span>: <span class="c-str">"advanced"</span> }</pre>
+<div class="response-label">Response — reached end of non-looping playlist</div>
+<pre class="response">{ <span class="c-key">"track"</span>: <span class="c-kw">null</span>, <span class="c-key">"status"</span>: <span class="c-str">"end"</span> }</pre>
+</div>
+</div>
+<!-- Prev -->
+<div class="endpoint" id="playlist-prev">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/prev</div>
+<div class="endpoint-desc">Go back to the previous track. Stops at position 0.</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/prev</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"track"</span>: <span class="c-str">"Intro Bumper"</span> }</pre>
+</div>
+</div>
+<!-- Seek -->
+<div class="endpoint" id="playlist-seek">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/playlists/seek/<span class="param">{position}</span></div>
+<div class="endpoint-desc">Jump directly to a track by index (0-based). Immediately loads that file into OBS.</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-comment"># Jump to track 0 (first track / restart)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/seek/0</span>
+
+<span class="c-comment"># Jump to track 4 (fifth item)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/playlists/seek/4</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"position"</span>: <span class="c-num">4</span>, <span class="c-key">"track"</span>: <span class="c-str">"Content Block 2"</span> }</pre>
+</div>
+</div>
+<!-- Delete -->
+<div class="endpoint" id="playlist-delete">
+<div class="endpoint-header">
+<span class="method-badge badge-delete">DELETE</span>
+<div>
+<div class="endpoint-path">/playlists/<span class="param">{name}</span></div>
+<div class="endpoint-desc">Remove a playlist from memory and delete its .m3u file from disk</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X DELETE <span class="c-url">http://localhost:8080/playlists/old-show</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"status"</span>: <span class="c-str">"deleted"</span>, <span class="c-key">"name"</span>: <span class="c-str">"old-show"</span> }</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- AUDIO                                                   -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="audio-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(79,195,247,0.1);">🔊</div>
+<div>
+<h2>Audio</h2>
+<div class="section-desc">Volume and mute control for OBS sources. Source names must match OBS exactly.</div>
+</div>
+</div>
+<!-- Volume -->
+<div class="endpoint" id="volume-set">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/source/<span class="param">{source_name}</span>/volume</div>
+<div class="endpoint-desc">Set source volume in dB. Range: -100 (silence) to 26 (amplify).</div>
+</div>
+</div>
+<div class="endpoint-body">
+<table class="params-table">
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Range</th>
+<th>Description</th>
+</tr>
+<tr>
+<td class="param-name">volume_db</td>
+<td><span class="param-type">float</span></td>
+<td><code>-100 to 26</code></td>
+<td class="param-desc">Volume in decibels. 0dB = unity gain (no change). -6dB = half perceived loudness.</td>
+</tr>
+</table>
+<div class="code-group">
+<pre><span class="c-comment"># Set Mic to unity gain (full volume)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/source/Mic/volume</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "volume_db": 0 }'</span>
+
+<span class="c-comment"># Reduce Desktop Audio by 6dB (roughly half)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/source/Desktop%20Audio/volume</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "volume_db": -6 }'</span>
+
+<span class="c-comment"># Near-silence (duck background music during speech)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/source/Background%20Music/volume</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "volume_db": -40 }'</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"source"</span>: <span class="c-str">"Mic"</span>, <span class="c-key">"volume_db"</span>: <span class="c-num">0</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> }</pre>
+</div>
+</div>
+<!-- Mute -->
+<div class="endpoint" id="mute-set">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/source/<span class="param">{source_name}</span>/mute</div>
+<div class="endpoint-desc">Mute or unmute an OBS audio source</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-comment"># Mute the microphone (e.g. going to BRB)</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/source/Mic/mute</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "muted": true }'</span>
+
+<span class="c-comment"># Unmute when returning from BRB</span>
+<span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/source/Mic/mute</span> \
+  -H <span class="c-str">"Content-Type: application/json"</span> \
+  -d <span class="c-str">'{ "muted": false }'</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"source"</span>: <span class="c-str">"Mic"</span>, <span class="c-key">"muted"</span>: <span class="c-kw">true</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> }</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- STREAMING                                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="streaming-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(248,113,113,0.1);">📡</div>
+<div>
+<h2>Streaming</h2>
+<div class="section-desc">Start, stop, and monitor OBS stream output</div>
+</div>
+</div>
+<!-- Stream Status -->
+<div class="endpoint" id="stream-status">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/obs/stream/status</div>
+<div class="endpoint-desc">Current stream state — live, timecode, bytes sent</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/obs/stream/status</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"active"</span>:       <span class="c-kw">true</span>,
+  <span class="c-key">"reconnecting"</span>: <span class="c-kw">false</span>,
+  <span class="c-key">"timecode"</span>:     <span class="c-str">"00:42:15.000"</span>,
+  <span class="c-key">"bytes"</span>:        <span class="c-num">892401824</span>
+}</pre>
+</div>
+</div>
+<!-- Start Stream -->
+<div class="endpoint" id="stream-start">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/stream/start</div>
+<div class="endpoint-desc">Begin streaming to your configured RTMP destination</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/stream/start</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"status"</span>: <span class="c-str">"streaming_started"</span> }</pre>
+</div>
+</div>
+<!-- Stop Stream -->
+<div class="endpoint" id="stream-stop">
+<div class="endpoint-header">
+<span class="method-badge badge-post">POST</span>
+<div>
+<div class="endpoint-path">/obs/stream/stop</div>
+<div class="endpoint-desc">Stop the active stream</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> -X POST <span class="c-url">http://localhost:8080/obs/stream/stop</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{ <span class="c-key">"status"</span>: <span class="c-str">"streaming_stopped"</span> }</pre>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- WEBSOCKET                                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="ws-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(79,195,247,0.1);">⚡</div>
+<div>
+<h2>WebSocket Relay</h2>
+<div class="section-desc">Persistent bidirectional connection — send commands, receive real-time events from OBS</div>
+</div>
+</div>
+<div class="concept-box">
+<strong>WebSocket vs REST:</strong> Use REST for one-shot commands from scripts and backends. Use WebSocket when you're building a UI that needs to <em>stay in sync</em> — the WS connection receives push events whenever state changes (scene
+                switched, track changed, stream started), so your UI can update without polling.
+            </div>
+<!-- Connect -->
+<div class="endpoint" id="ws-connect">
+<div class="endpoint-header">
+<span class="method-badge badge-ws">WS</span>
+<div>
+<div class="endpoint-path">/ws</div>
+<div class="endpoint-desc">Persistent WebSocket connection endpoint</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-comment"># Connect with wscat (npm install -g wscat)</span>
+<span class="c-method">wscat</span> -c <span class="c-url">ws://localhost:8080/ws</span>
+
+<span class="c-comment"># JavaScript browser / Node.js</span>
+<span class="c-kw">const</span> ws = <span class="c-kw">new</span> WebSocket(<span class="c-str">'ws://localhost:8080/ws'</span>);
+
+ws.onmessage = (event) =&gt; {
+  <span class="c-kw">const</span> msg = JSON.parse(event.data);
+  console.log(<span class="c-str">'Event:'</span>, msg.event, msg.data);
+};
+
+ws.onopen = () =&gt; {
+  <span class="c-comment">// Send a command</span>
+  ws.send(JSON.stringify({
+    <span class="c-key">cmd</span>: <span class="c-str">'activate_preset'</span>,
+    <span class="c-key">params</span>: { <span class="c-key">name</span>: <span class="c-str">'brb'</span> }
+  }));
+};</pre>
+</div>
+</div>
+</div>
+<!-- Commands -->
+<div class="endpoint" id="ws-commands">
+<div class="endpoint-header">
+<span class="method-badge badge-ws">WS</span>
+<div>
+<div class="endpoint-path">Commands — send JSON to control OBS</div>
+<div class="endpoint-desc">Format: <code>{"cmd": "command_name", "params": {...}}</code></div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="ws-cmd">
+<div class="ws-cmd-header">switch_scene</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"switch_scene"</span>, <span class="c-key">"params"</span>: { <span class="c-key">"scene_name"</span>: <span class="c-str">"BRB"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">activate_preset</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"activate_preset"</span>, <span class="c-key">"params"</span>: { <span class="c-key">"name"</span>: <span class="c-str">"brb"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">playlist_activate</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"playlist_activate"</span>, <span class="c-key">"params"</span>: { <span class="c-key">"name"</span>: <span class="c-str">"intermission"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">playlist_next</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"playlist_next"</span> }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">stream_start / stream_stop</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"stream_start"</span> }
+{ <span class="c-key">"cmd"</span>: <span class="c-str">"stream_stop"</span> }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">get_status — poll current state</div>
+<pre>{ <span class="c-key">"cmd"</span>: <span class="c-str">"get_status"</span> }
+
+<span class="c-comment">// Response:</span>
+{
+  <span class="c-key">"obs_connected"</span>: <span class="c-kw">true</span>,
+  <span class="c-key">"playlist"</span>: {
+    <span class="c-key">"active_playlist"</span>: <span class="c-str">"main"</span>,
+    <span class="c-key">"position"</span>: <span class="c-num">2</span>,
+    <span class="c-key">"current_item"</span>: { <span class="c-key">"title"</span>: <span class="c-str">"Content Block 1"</span>, ... }
+  }
+}</pre>
+</div>
+</div>
+</div>
+<!-- Events -->
+<div class="endpoint" id="ws-events">
+<div class="endpoint-header">
+<span class="method-badge badge-ws">WS</span>
+<div>
+<div class="endpoint-path">Events — pushed to all connected clients</div>
+<div class="endpoint-desc">Fired automatically whenever state changes from any source (REST, OSC, or another WS client)</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="ws-cmd">
+<div class="ws-cmd-header">scene_switched</div>
+<pre>{ <span class="c-key">"event"</span>: <span class="c-str">"scene_switched"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"scene"</span>: <span class="c-str">"BRB"</span>, <span class="c-key">"status"</span>: <span class="c-str">"ok"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">preset_activated</div>
+<pre>{ <span class="c-key">"event"</span>: <span class="c-str">"preset_activated"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"preset"</span>: <span class="c-str">"brb"</span>, <span class="c-key">"actions"</span>: [...] } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">playlist_activated</div>
+<pre>{ <span class="c-key">"event"</span>: <span class="c-str">"playlist_activated"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"playlist"</span>: <span class="c-str">"main"</span>, <span class="c-key">"track"</span>: <span class="c-str">"Intro Bumper"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">track_changed</div>
+<pre>{ <span class="c-key">"event"</span>: <span class="c-str">"track_changed"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"track"</span>: <span class="c-str">"Content Block 2"</span>, <span class="c-key">"status"</span>: <span class="c-str">"advanced"</span> } }</pre>
+</div>
+<div class="ws-cmd">
+<div class="ws-cmd-header">stream_started / stream_stopped</div>
+<pre>{ <span class="c-key">"event"</span>: <span class="c-str">"stream_started"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"status"</span>: <span class="c-str">"streaming_started"</span> } }
+{ <span class="c-key">"event"</span>: <span class="c-str">"stream_stopped"</span>, <span class="c-key">"data"</span>: { <span class="c-key">"status"</span>: <span class="c-str">"streaming_stopped"</span> } }</pre>
+</div>
+</div>
+</div>
+</div>
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- OSC                                                     -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div class="api-section" id="osc-section">
+<div class="section-header">
+<div class="section-icon" style="background:rgba(250,204,21,0.1);">📱</div>
+<div>
+<h2>OSC / TouchOSC</h2>
+<div class="section-desc">UDP OSC bridge — control obs-relay from TouchOSC, Lemur, or any OSC-capable device</div>
+</div>
+</div>
+<!-- OSC Status -->
+<div class="endpoint" id="osc-status">
+<div class="endpoint-header">
+<span class="method-badge badge-get">GET</span>
+<div>
+<div class="endpoint-path">/osc/status</div>
+<div class="endpoint-desc">OSC bridge connection state and port info</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="code-group">
+<pre><span class="c-method">curl</span> <span class="c-url">http://localhost:8080/osc/status</span></pre>
+</div>
+<div class="response-label">Response</div>
+<pre class="response">{
+  <span class="c-key">"enabled"</span>:     <span class="c-kw">true</span>,
+  <span class="c-key">"running"</span>:     <span class="c-kw">true</span>,
+  <span class="c-key">"listen_port"</span>: <span class="c-num">9000</span>,
+  <span class="c-key">"reply_port"</span>:  <span class="c-num">9001</span>
+}</pre>
+</div>
+</div>
+<!-- OSC Address Map -->
+<div class="endpoint" id="osc-map">
+<div class="endpoint-header">
+<span class="method-badge badge-ws">OSC</span>
+<div>
+<div class="endpoint-path">Complete OSC Address Map</div>
+<div class="endpoint-desc">Send to port 9000 · Feedback received on port 9001</div>
+</div>
+</div>
+<div class="endpoint-body">
+<div class="response-label">Scene Presets — send any value (e.g. 1.0)</div>
+<table class="osc-table">
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th></th>
+<th>Action</th>
+</tr>
+<tr>
+<td class="osc-addr">/obs/scene/live</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Switch to Live preset</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/scene/brb</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Switch to BRB preset</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/scene/standby</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Switch to Standby</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/scene/intermission</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Switch to Intermission</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/scene/end_card</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Switch to End Card</td>
+</tr>
+</table>
+<div class="response-label">Playlist Control</div>
+<table class="osc-table">
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th></th>
+<th>Action</th>
+</tr>
+<tr>
+<td class="osc-addr">/obs/playlist/next</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Next track</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/playlist/prev</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Previous track</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/playlist/activate/main</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Load "main" playlist</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/playlist/activate/intermission</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Load intermission playlist</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/playlist/seek</td>
+<td class="osc-val">int</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Jump to track index</td>
+</tr>
+</table>
+<div class="response-label">Stream</div>
+<table class="osc-table">
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th></th>
+<th>Action</th>
+</tr>
+<tr>
+<td class="osc-addr">/obs/stream/start</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Start streaming</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/stream/stop</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Stop streaming</td>
+</tr>
+</table>
+<div class="response-label">Audio</div>
+<table class="osc-table">
+<tr>
+<th>Address</th>
+<th>Value</th>
+<th></th>
+<th>Action</th>
+</tr>
+<tr>
+<td class="osc-addr">/obs/volume/Mic</td>
+<td class="osc-val">0.0–1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Mic volume (maps to -60–0dB)</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/volume/Desktop</td>
+<td class="osc-val">0.0–1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Desktop audio volume</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/mute/Mic</td>
+<td class="osc-val">0 or 1</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Mute (1) / unmute (0) Mic</td>
+</tr>
+</table>
+<div class="response-label">State Feedback — received from obs-relay on port 9001</div>
+<table class="osc-table">
+<tr>
+<th>Address</th>
+<th>Type</th>
+<th></th>
+<th>Content</th>
+</tr>
+<tr>
+<td class="osc-addr">/obs/state/scene</td>
+<td class="osc-val">string</td>
+<td><span class="tag tag-recv">recv</span></td>
+<td>Current scene name</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/state/stream</td>
+<td class="osc-val">int</td>
+<td><span class="tag tag-recv">recv</span></td>
+<td>1 = streaming, 0 = not</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/state/playlist</td>
+<td class="osc-val">string</td>
+<td><span class="tag tag-recv">recv</span></td>
+<td>Active playlist name</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/state/track</td>
+<td class="osc-val">string</td>
+<td><span class="tag tag-recv">recv</span></td>
+<td>Current track title</td>
+</tr>
+<tr>
+<td class="osc-addr">/obs/state/query</td>
+<td class="osc-val">1.0</td>
+<td><span class="tag tag-send">send</span></td>
+<td>Request full state broadcast</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
+</main>
+<script>
+(() => {
+  const body = document.body;
+  const nav = document.getElementById('api-nav');
+  const toggle = document.querySelector('.menu-toggle');
+  const scrim = document.querySelector('.nav-scrim');
+  const navLinks = [...nav.querySelectorAll('a[href^="#"]')];
+
+  const setOpen = (open) => {
+    body.classList.toggle('nav-open', open);
+    toggle?.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle?.addEventListener('click', () => setOpen(!body.classList.contains('nav-open')));
+  scrim?.addEventListener('click', () => setOpen(false));
+  navLinks.forEach(link => link.addEventListener('click', () => setOpen(false)));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setOpen(false);
+  });
+
+  const observed = navLinks
+    .map(link => document.querySelector(link.getAttribute('href')))
+    .filter(Boolean);
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries
+        .filter(entry => entry.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${visible.target.id}`));
+    }, { rootMargin: '-18% 0px -72% 0px', threshold: [0, .15, .5] });
+    observed.forEach(section => observer.observe(section));
+  }
+})();
+</script>
+</body>
+</html>
