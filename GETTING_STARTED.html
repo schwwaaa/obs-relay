@@ -597,7 +597,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.012); }
   letter-spacing: .05em;
 }
 
-footer {
+.project-footer {
   margin-top: 12px;
   padding: 26px 18px 34px;
   border-top: 1px solid var(--line);
@@ -605,7 +605,7 @@ footer {
   text-align: center;
   font: 600 11px/1.7 var(--mono);
 }
-footer a { color: var(--blue); text-decoration: none; }
+.project-footer a { color: var(--blue); text-decoration: none; }
 
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -721,7 +721,7 @@ footer a { color: var(--blue); text-decoration: none; }
   .ep-row { grid-template-columns: 48px minmax(0,1fr); gap: 8px; }
   .ep-path { font-size: 10.5px; }
   .ep-note { font-size: 11px; }
-  footer { padding-left: 8px; padding-right: 8px; }
+  .project-footer { padding-left: 8px; padding-right: 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -735,6 +735,51 @@ footer a { color: var(--blue); text-decoration: none; }
   .page-header, .guide-section, .toc { break-inside: avoid; box-shadow: none; }
   .guide-section { content-visibility: visible; }
 }
+
+/* ── SCHWWAAA FOOTER ── */
+.schwwaaa-footer {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    padding: 28px 0 36px;
+    text-align: center;
+    font-family: "Audiowide", sans-serif;
+}
+
+.schwwaaa-footer-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.schwwaaa-footer-image {
+    display: block;
+    width: min(168px, 44vw);
+    height: auto;
+    object-fit: contain;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 12px rgba(255,255,255,0.22))
+            drop-shadow(0 0 22px rgba(13,110,253,0.18));
+    transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+}
+
+.schwwaaa-footer-logo:hover .schwwaaa-footer-image {
+    opacity: 1;
+    transform: translateY(-1px);
+    filter: drop-shadow(0 0 14px rgba(255,255,255,0.35))
+            drop-shadow(0 0 28px rgba(13,110,253,0.32));
+}
+
+.schwwaaa-footer-label {
+    display: block;
+    margin-top: 8px;
+    color: rgba(255,255,255,0.54);
+    font-size: 0.58rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
 </style>
 </head>
 <body>
@@ -1412,7 +1457,12 @@ wscat -c "ws://localhost:8080/ws?token=YOUR_KEY"
     </div>
 </section>
 </div>
-<footer>obs-relay v1.2.0 · <a href="docs.html">API Reference</a> · <a href="index.html">Project Home</a> · <a href="obs_relay_gui.html">GUI Prototyper</a></footer>
+<footer class="project-footer">obs-relay v1.2.0 · <a href="docs.html">API Reference</a> · <a href="index.html">Project Home</a> · <a href="obs_relay_gui.html">GUI Prototyper</a></footer>
+<footer class="schwwaaa-footer" aria-label="schwwaaa footer logo">
+    <a class="schwwaaa-footer-logo" href="https://linktr.ee/schwwaaa" target="_blank" rel="noopener noreferrer">
+        <img class="schwwaaa-footer-image" src="./assets/schwwaaa-logo.png" alt="schwwaaa">
+    </a>
+</footer>
 </main>
 <script>
 function toggleDiag(header) {

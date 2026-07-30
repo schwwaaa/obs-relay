@@ -308,6 +308,13 @@ main {
   font-size: .48em;
   letter-spacing: -.045em;
 }
+.jp-docs-sub {
+  margin: 0 0 18px;
+  color: var(--pink);
+  font: 900 clamp(1.7rem, 4vw, 3.1rem)/1 var(--display);
+  letter-spacing: -.05em;
+  text-shadow: 0 0 22px rgba(255,95,203,.2);
+}
 .page-header p {
   max-width: 760px;
   margin: 0;
@@ -679,7 +686,32 @@ code {
   .page-header::before { opacity: .62; }
   .page-header h1 { font-size: clamp(2.8rem, 14vw, 5rem); }
   .page-header h1 span { font-size: .45em; line-height: 1.02; }
-  
+  .jp-docs-sub { font-size: clamp(1.55rem, 8vw, 2.5rem); }
+  .base-url-bar { width: 100%; }
+  .base-url-bar .label { flex: 0 0 auto; }
+  .base-url-bar .url { min-width: 0; }
+  .api-section { margin-bottom: 44px; contain-intrinsic-size: 720px; }
+  .section-header { align-items: flex-start; }
+  .endpoint { border-radius: 16px; }
+  .endpoint-header { padding: 15px 14px; }
+  .endpoint-body { padding: 0 14px 15px; }
+  .params-table,
+  .osc-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-radius: 10px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .params-table tbody,
+  .osc-table tbody { display: table; width: max-content; min-width: 100%; }
+  .params-table th,
+  .params-table td,
+  .osc-table th,
+  .osc-table td { min-width: 110px; }
+  pre { font-size: 11.5px; -webkit-overflow-scrolling: touch; }
+}
 
 @media (max-width: 520px) {
   .mobile-home { display: none; }
@@ -706,6 +738,50 @@ code {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
 }
+
+
+        .schwwaaa-footer {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            padding: 28px 0 36px;
+            text-align: center;
+            font-family: "Audiowide", sans-serif;
+        }
+
+        .schwwaaa-footer-logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+        }
+
+        .schwwaaa-footer-image {
+            display: block;
+            width: min(168px, 44vw);
+            height: auto;
+            object-fit: contain;
+            opacity: 0.9;
+            filter: drop-shadow(0 0 12px rgba(255,255,255,0.22))
+                    drop-shadow(0 0 22px rgba(13,110,253,0.18));
+            transition: opacity 0.3s ease, transform 0.3s ease, filter 0.3s ease;
+        }
+
+        .schwwaaa-footer-logo:hover .schwwaaa-footer-image {
+            opacity: 1;
+            transform: translateY(-1px);
+            filter: drop-shadow(0 0 14px rgba(255,255,255,0.35))
+                    drop-shadow(0 0 28px rgba(13,110,253,0.32));
+        }
+
+        .schwwaaa-footer-label {
+            display: block;
+            margin-top: 8px;
+            color: rgba(255,255,255,0.54);
+            font-size: 0.58rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+        }
 </style>
 </head>
 <body>
@@ -773,7 +849,7 @@ code {
 <!-- ── MAIN ───────────────────────────────────────────────── -->
 <main>
 <div class="page-header"><div class="docs-kicker">OBS automation interface</div>
-<h1>obs-relay <span>API Reference</span></h1>
+<h1>obs-relay <span>API Reference</span></h1><div class="jp-docs-sub">API リファレンス</div>
 <p>Complete endpoint documentation for remote OBS control — scenes, transitions, playlists, audio, streaming, WebSocket relay, and TouchOSC bridge.</p>
 <div class="base-url-bar">
 <span class="label">Base URL</span>
@@ -1889,6 +1965,11 @@ ws.onopen = () =&gt; {
 </div>
 </div>
 </div>
+<footer class="schwwaaa-footer" aria-label="schwwaaa footer logo">
+    <a class="schwwaaa-footer-logo" href="https://linktr.ee/schwwaaa" target="_blank" rel="noopener noreferrer">
+        <img class="schwwaaa-footer-image" src="./assets/schwwaaa-logo.png" alt="schwwaaa">
+    </a>
+</footer>
 </main>
 <script>
 (() => {
