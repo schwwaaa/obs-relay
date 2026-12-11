@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Optional
@@ -25,6 +26,7 @@ from fastapi import Depends, FastAPI, HTTPException, WebSocket, WebSocketDisconn
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from obs_relay import __version__
 from obs_relay.config import get_settings
 from obs_relay.core import get_obs_client, OBSConnectionError
 # Overlay manager imported lazily via set_managers to avoid circular imports
@@ -114,17 +116,21 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="obs-relay",
         description="Remote OBS control relay — drop-zone-ops ecosystem",
-        version="1.1.0",
+        version=__version__,
         lifespan=lifespan,
     )
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.api.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # Browsers may only call the API from the origins listed in api.cors_origins
+    # (none by default). Auth is a Bearer header, never a cookie, so credentials
+    # are not allowed cross-origin.
+    if settings.api.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.api.cors_origins,
+            allow_credentials=False,
+            allow_methods=["*"],
+            allow_headers=["Authorization", "Content-Type"],
+        )
 
     # ── REST auth dependency ──────────────────────────────────────────
 
@@ -133,7 +139,7 @@ def create_app() -> FastAPI:
             if not authorization or not authorization.startswith("Bearer "):
                 raise HTTPException(status_code=401, detail="Missing Bearer token")
             token = authorization.removeprefix("Bearer ").strip()
-            if token != settings.api.api_key:
+            if not secrets.compare_digest(token.encode(), settings.api.api_key.encode()):
                 raise HTTPException(status_code=403, detail="Invalid API key")
 
     auth = Depends(verify_api_key)
@@ -156,7 +162,7 @@ def create_app() -> FastAPI:
             "obs_connected": client.is_connected(),
             "ws_clients": ws_pool.count(),
             "osc_active": _osc_bridge.is_running() if _osc_bridge else False,
-            "version": "1.1.0",
+            "version": __version__,
         }
 
     @app.get("/healthz", tags=["System"])
@@ -565,7 +571,7 @@ def create_app() -> FastAPI:
 
         # Auth check: if API key is set, require it as ?token= query param
         if settings.api.api_key:
-            if not token or token != settings.api.api_key:
+            if not token or not secrets.compare_digest(token.encode(), settings.api.api_key.encode()):
                 await websocket.close(code=4001, reason="Unauthorized")
                 return
 
@@ -576,7 +582,7 @@ def create_app() -> FastAPI:
                 "event": "connected",
                 "data": {
                     "obs_connected": get_obs_client().is_connected(),
-                    "version": "1.1.0",
+                    "version": __version__,
                 }
             }))
         except Exception:

@@ -15,6 +15,7 @@ CLI:
   python run.py list-presets       print available presets
   python run.py check              test OBS connectivity
   python run.py validate-playlists check all playlist files exist
+  python run.py gen-key            print a new random API key
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.logging import RichHandler
 
+from obs_relay import __version__
 from obs_relay.config import get_settings, reload_settings
 from obs_relay.core import init_obs_client, get_obs_client
 from obs_relay.playlist import PlaylistManager
@@ -52,12 +54,23 @@ def setup_logging(level: str = "info") -> None:
     )
 
 
-async def build_and_run(config_path: Optional[Path] = None) -> None:
-    settings = reload_settings(config_path)
+async def build_and_run(
+    config_path: Optional[Path] = None,
+    overrides: Optional[dict] = None,
+) -> None:
+    settings = reload_settings(config_path, overrides)
     setup_logging(settings.api.log_level)
     log = logging.getLogger("obs_relay")
 
-    console.rule("[bold blue]obs-relay v1.1.0[/bold blue]")
+    console.rule(f"[bold blue]obs-relay v{__version__}[/bold blue]")
+
+    # Refuse to expose OBS control to the network without protection.
+    problems = settings.security_problems()
+    if problems:
+        console.print("[red]✗ Not starting: these settings would let anyone on the network control OBS.[/red]")
+        for p in problems:
+            console.print(f"  [red]•[/red] {p}")
+        sys.exit(2)
 
     # 1. OBS client
     obs_client = init_obs_client(
@@ -123,6 +136,7 @@ async def build_and_run(config_path: Optional[Path] = None) -> None:
             listen_port=settings.osc.listen_port,
             reply_port=settings.osc.reply_port,
             client_host=settings.osc.client_host,
+            allowed_hosts=settings.osc.allowed_hosts,
             obs_client=obs_client,
             preset_manager=preset_mgr,
             playlist_manager=playlist_mgr,
@@ -143,7 +157,7 @@ async def build_and_run(config_path: Optional[Path] = None) -> None:
         console.print(f"[green]✓ Auth[/green]      API key set — Bearer token required")
         console.print(f"[dim]            WS auth: ws://host:{settings.api.port}/ws?token=YOUR_KEY[/dim]")
     else:
-        console.print(f"[yellow]⚠ Auth[/yellow]      No API key set — open access (fine for LAN, not internet)")
+        console.print(f"[green]✓ Auth[/green]      No API key — reachable from this machine only")
     console.print(f"[green]✓ Docs[/green]      http://{settings.api.host}:{settings.api.port}/docs\n")
 
     # 8. uvicorn
@@ -187,19 +201,19 @@ def start(
     obs_port: Optional[int] = typer.Option(None, "--obs-port", help="OBS WebSocket port"),
     obs_password: Optional[str] = typer.Option(None, "--obs-password", help="OBS WebSocket password"),
 ):
-    """Start the obs-relay server."""
-    import os
-    if host:
-        os.environ["API_HOST"] = host
-    if port:
-        os.environ["API_PORT"] = str(port)
-    if obs_host:
-        os.environ["OBS_HOST"] = obs_host
-    if obs_port:
-        os.environ["OBS_PORT"] = str(obs_port)
-    if obs_password:
-        os.environ["OBS_PASSWORD"] = obs_password
-    asyncio.run(build_and_run(config))
+    """Start the obs-relay server. Flags win over environment variables and config.yaml."""
+    overrides = {
+        "api": {"host": host, "port": port},
+        "obs": {"host": obs_host, "port": obs_port, "password": obs_password},
+    }
+    asyncio.run(build_and_run(config, overrides))
+
+
+@app.command("gen-key")
+def gen_key():
+    """Print a new random API key to put in config.yaml under api.api_key."""
+    import secrets
+    console.print(secrets.token_urlsafe(32), highlight=False)
 
 
 @app.command("init-config")

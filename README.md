@@ -60,9 +60,13 @@ The codebase is also bundled with an API explorer. Think of it as a **Pluto.tv-s
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/YOUR_ORG/obs-relay.git
+git clone https://github.com/schwwaaa/obs-relay.git
 cd obs-relay
 ```
+
+> **No Python?** Download a ready-to-run program for macOS, Windows or Linux from
+> [Releases](https://github.com/schwwaaa/obs-relay/releases) and use it in place of `python run.py`
+> in every command below.
 
 ### 2. Install dependencies
 
@@ -157,7 +161,7 @@ curl http://localhost:8080/health
 ```
 
 ```json
-{"status": "ok", "obs_connected": true, "ws_clients": 0, "osc_active": true, "version": "1.1.0"}
+{"status": "ok", "obs_connected": true, "ws_clients": 0, "osc_active": true, "version": "1.2.0"}
 ```
 
 Interactive API docs: **http://localhost:8080/docs**
@@ -320,29 +324,61 @@ obs-relay listens on UDP port 9000 and sends feedback on port 9001.
 1. TouchOSC → Connections → OSC
 2. Host: your server's IP
 3. Send port: `9000` / Receive port: `9001`
-4. In `config.yaml`: set `osc.client_host` to your device's IP for direct feedback
+4. In `config.yaml`, let that device in (see [Security](#security)):
+   ```yaml
+   osc:
+     listen_host: "0.0.0.0"
+     client_host: "192.168.1.42"     # your device's IP: feedback goes only to it
+     allowed_hosts: ["192.168.1.42"] # only this device can control OBS
+   ```
 
-See **[docs/touchosc-layout.md](docs/touchosc-layout.md)** for the full OSC address map.
+See the **[API and OSC reference](https://obsrelay.schwwaaa.net/docs.html)** for the full OSC address map.
 
 ---
 
-## Authentication
+## Security
 
-```yaml
-# config.yaml
-api:
-  api_key: "your-secret-token"
-```
+**Out of the box, obs-relay only accepts control from the computer it runs on.**
+The API listens on `127.0.0.1`, no web page on another site can call it, and OSC
+listens on `127.0.0.1` and sends feedback only to `127.0.0.1`.
+
+To control OBS from a phone, tablet, Stream Deck on another machine, or TouchOSC:
+
+1. Make a key:
+   ```bash
+   python run.py gen-key
+   ```
+2. Put it in `config.yaml` and open the API to the network:
+   ```yaml
+   api:
+     host: "0.0.0.0"
+     api_key: "the-key-you-just-made"
+   ```
+3. For TouchOSC, list each device's IP address (OSC can't carry a key):
+   ```yaml
+   osc:
+     listen_host: "0.0.0.0"
+     client_host: "192.168.1.42"
+     allowed_hosts: ["192.168.1.42"]
+   ```
+
+obs-relay **refuses to start** if the API is on the network without a key, or OSC is on
+the network without `allowed_hosts`, and tells you which setting to change.
+
+Using the key:
 
 ```bash
 # REST requests
-curl -H "Authorization: Bearer your-secret-token" http://localhost:8080/obs/scenes
+curl -H "Authorization: Bearer the-key-you-just-made" http://192.168.1.10:8080/obs/scenes
 
 # WebSocket
-wscat -c "ws://localhost:8080/ws?token=your-secret-token"
+wscat -c "ws://192.168.1.10:8080/ws?token=the-key-you-just-made"
 ```
 
-Leave `api_key` blank for open access (fine for LAN-only use).
+To let a web control panel hosted elsewhere call the API from a browser, list its address:
+`cors_origins: ["https://panel.example.com"]`.
+
+Never put obs-relay directly on the public internet; use a VPN such as Tailscale to reach it remotely.
 
 ---
 
@@ -357,18 +393,19 @@ obs:
   max_reconnect_attempts: 0     # 0 = infinite
 
 api:
-  host: "0.0.0.0"
+  host: "127.0.0.1"               # "0.0.0.0" for other devices (needs api_key)
   port: 8080
-  api_key: ""
-  cors_origins: ["*"]
+  api_key: ""                     # python run.py gen-key
+  cors_origins: []                # web pages allowed to call the API
   log_level: info
 
 osc:
   enabled: true
-  listen_host: "0.0.0.0"
+  listen_host: "127.0.0.1"        # "0.0.0.0" for TouchOSC (needs allowed_hosts)
   listen_port: 9000
   reply_port: 9001
-  client_host: "255.255.255.255"  # or specific device IP
+  client_host: "127.0.0.1"        # your TouchOSC device's IP
+  allowed_hosts: []               # IPs allowed to control OBS over OSC
 
 playlist:
   directory: playlists
@@ -379,12 +416,15 @@ playlist:
 
 All values can be set as environment variables: `OBS_PASSWORD=x API_PORT=8080 python run.py start`
 
+**Which value wins:** command-line flags, then environment variables, then `config.yaml`, then the defaults above.
+
 ---
 
 ## CLI Reference
 
 ```
 python run.py start                  Start the server
+python run.py gen-key                Print a new random API key
 python run.py init-config            Create config.yaml
 python run.py check                  Test OBS connection
 python run.py list-presets           Show scene presets
@@ -438,13 +478,12 @@ Use `python run.py start` — it always works. See [Installation](#installation)
 ```
 obs-relay/
 ├── run.py                   Direct launcher (no install needed)
-├── config.yaml              Default configuration
+├── config.yaml.example      Copy to config.yaml (config.yaml is not committed)
 ├── requirements.txt         Dependencies
+├── requirements-dev.txt     + test and build tools
 ├── pyproject.toml           Package metadata
 ├── playlists/               Drop .m3u files here
-├── docs/
-│   ├── touchosc-layout.md   OSC address map + TouchOSC guide
-│   └── api-reference.html   Interactive API reference
+├── index.html, docs.html, GETTING_STARTED.html   Website (obsrelay.schwwaaa.net)
 ├── obs_relay/
 │   ├── main.py              CLI + app assembly
 │   ├── config/              Settings (pydantic + YAML + env)
@@ -455,8 +494,10 @@ obs-relay/
 │   └── scenes/              Scene presets
 ├── scripts/
 │   └── build.py             PyInstaller helper
-└── tests/
-    └── test_core.py
+├── tests/
+│   ├── test_core.py
+│   └── test_security.py
+└── .github/workflows/       CI tests; release builds on version tags
 ```
 
 ---
@@ -465,7 +506,7 @@ obs-relay/
 
 1. Fork the repo  
 2. Create a branch: `git checkout -b feature/my-feature`  
-3. Run tests: `pytest tests/ -v`  
+3. Install test tools and run the tests: `pip install -r requirements-dev.txt && pytest -v`  
 4. Open a pull request  
 
 ---

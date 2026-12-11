@@ -1,10 +1,10 @@
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "obs-relay"
-version = "1.0.0"
+version = "1.2.0"
 description = "Remote OBS control relay with REST API, WebSocket bridge, and TouchOSC support"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -43,6 +43,14 @@ obs-relay = "obs_relay.main:app"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["obs_relay*"]
+
+[project.urls]
+Homepage = "https://obsrelay.schwwaaa.net"
+Source = "https://github.com/schwwaaa/obs-relay"
+Changelog = "https://github.com/schwwaaa/obs-relay/blob/main/CHANGELOG.md"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100

@@ -1,11 +1,18 @@
 """
-config/settings.py — Central configuration via env vars + YAML override.
+config/settings.py — Central configuration.
 
-Priority: ENV > config.yaml > defaults
+Priority, highest first:
+    command-line flags  >  environment variables  >  config.yaml  >  defaults
+
+Secure by default (v1.2.0): the API and OSC listen on this machine only
+(127.0.0.1). To control OBS from a phone, tablet or another computer, set
+api.host / osc.listen_host to 0.0.0.0 — the API then requires api.api_key,
+and OSC only accepts messages from the addresses in osc.allowed_hosts.
 """
 
 from __future__ import annotations
 
+import ipaddress
 import os
 from pathlib import Path
 from typing import Optional
@@ -26,10 +33,10 @@ class OBSSettings(BaseSettings):
 
 
 class APISettings(BaseSettings):
-    host: str = Field("0.0.0.0", description="API server bind host")
+    host: str = Field("127.0.0.1", description="API server bind host (127.0.0.1 = this machine only)")
     port: int = Field(8080, description="API server port")
-    api_key: Optional[str] = Field(None, description="Bearer token for API auth (optional)")
-    cors_origins: list[str] = Field(["*"], description="CORS allowed origins")
+    api_key: Optional[str] = Field(None, description="Bearer token; required when host is not loopback")
+    cors_origins: list[str] = Field([], description="Web origins allowed to call the API from a browser")
     log_level: str = Field("info", description="Log level")
 
     model_config = SettingsConfigDict(env_prefix="API_")
@@ -37,10 +44,11 @@ class APISettings(BaseSettings):
 
 class OSCSettings(BaseSettings):
     enabled: bool = Field(True, description="Enable TouchOSC/OSC listener")
-    listen_host: str = Field("0.0.0.0", description="OSC UDP listen host")
+    listen_host: str = Field("127.0.0.1", description="OSC UDP listen host (127.0.0.1 = this machine only)")
     listen_port: int = Field(9000, description="OSC UDP listen port")
     reply_port: int = Field(9001, description="OSC UDP reply/feedback port")
-    client_host: str = Field("255.255.255.255", description="OSC broadcast/client host")
+    client_host: str = Field("127.0.0.1", description="Where OSC feedback is sent (your TouchOSC device IP)")
+    allowed_hosts: list[str] = Field([], description="Sender IPs allowed to control OBS over OSC; required when listen_host is not loopback")
 
     model_config = SettingsConfigDict(env_prefix="OSC_")
 
@@ -64,8 +72,17 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="RELAY_")
 
     @classmethod
-    def load(cls, config_path: Optional[Path] = None) -> "Settings":
-        """Load settings, merging YAML file if present."""
+    def load(
+        cls,
+        config_path: Optional[Path] = None,
+        overrides: Optional[dict[str, dict]] = None,
+    ) -> "Settings":
+        """Load settings: defaults < config.yaml < environment < overrides (CLI flags).
+
+        pydantic-settings gives values passed to the constructor priority over
+        environment variables, so YAML values are dropped for any field whose
+        environment variable is set. Command-line overrides are applied last.
+        """
         path = config_path or Path(os.environ.get("RELAY_CONFIG_FILE", "config.yaml"))
         yaml_data: dict = {}
 
@@ -73,13 +90,38 @@ class Settings(BaseSettings):
             with open(path) as f:
                 yaml_data = yaml.safe_load(f) or {}
 
-        # Build sub-settings from YAML + env (env takes priority via pydantic-settings)
-        obs = OBSSettings(**yaml_data.get("obs", {}))
-        api = APISettings(**yaml_data.get("api", {}))
-        osc = OSCSettings(**yaml_data.get("osc", {}))
-        playlist = PlaylistSettings(**yaml_data.get("playlist", {}))
+        overrides = overrides or {}
+        sections = {}
+        for key, model in (("obs", OBSSettings), ("api", APISettings),
+                           ("osc", OSCSettings), ("playlist", PlaylistSettings)):
+            prefix = model.model_config.get("env_prefix", "")
+            from_yaml = {
+                k: v for k, v in (yaml_data.get(key) or {}).items()
+                if not _env_is_set(prefix + k)
+            }
+            # An empty string in YAML for an optional value means "not set".
+            from_yaml = {k: v for k, v in from_yaml.items() if not (v == "" and k in ("api_key", "default_playlist"))}
+            from_cli = {k: v for k, v in (overrides.get(key) or {}).items() if v is not None}
+            sections[key] = model(**{**from_yaml, **from_cli})
 
-        return cls(obs=obs, api=api, osc=osc, playlist=playlist)
+        return cls(**sections)
+
+    def security_problems(self) -> list[str]:
+        """Reasons the current settings would expose OBS control to the network."""
+        problems = []
+        if not is_loopback(self.api.host) and not self.api.api_key:
+            problems.append(
+                f"api.host is {self.api.host}, which other machines can reach, but no api.api_key is set. "
+                "Run `python run.py gen-key`, put the key in config.yaml under api.api_key "
+                "(or set API_API_KEY), or set api.host to 127.0.0.1."
+            )
+        if self.osc.enabled and not is_loopback(self.osc.listen_host) and not self.osc.allowed_hosts:
+            problems.append(
+                f"osc.listen_host is {self.osc.listen_host}, which other machines can reach, but osc.allowed_hosts "
+                "is empty. List the IP address of each TouchOSC device under osc.allowed_hosts, "
+                "or set osc.listen_host to 127.0.0.1."
+            )
+        return problems
 
     def to_yaml(self, path: Path) -> None:
         """Save current settings to YAML."""
@@ -96,6 +138,20 @@ class Settings(BaseSettings):
             yaml.dump(data, f, default_flow_style=False, sort_keys=False)
 
 
+def _env_is_set(name: str) -> bool:
+    return any(k.upper() == name.upper() for k in os.environ)
+
+
+def is_loopback(host: str) -> bool:
+    """True if host only accepts connections from this machine."""
+    if host in ("localhost", ""):
+        return host == "localhost"
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 # Singleton accessor — call get_settings() anywhere in the app
 _settings: Optional[Settings] = None
 
@@ -107,7 +163,10 @@ def get_settings() -> Settings:
     return _settings
 
 
-def reload_settings(config_path: Optional[Path] = None) -> Settings:
+def reload_settings(
+    config_path: Optional[Path] = None,
+    overrides: Optional[dict[str, dict]] = None,
+) -> Settings:
     global _settings
-    _settings = Settings.load(config_path)
+    _settings = Settings.load(config_path, overrides)
     return _settings

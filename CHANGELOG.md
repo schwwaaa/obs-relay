@@ -4,6 +4,30 @@ All notable changes to obs-relay are documented here.
 
 ---
 
+## [1.2.0] — 2026-12-11
+
+### Security — secure by default
+- **The API now listens on `127.0.0.1` (this computer only) by default**, not `0.0.0.0`.
+- **obs-relay refuses to start** when the API is reachable from the network without `api.api_key`, or OSC is reachable without `osc.allowed_hosts`, and says which setting to change.
+- **No cross-site browser access by default:** `api.cors_origins` is empty; listed origins no longer get credentials.
+- **OSC only obeys listed devices:** new `osc.allowed_hosts`; messages from other addresses are dropped and logged once.
+- **OSC feedback goes to `127.0.0.1` by default**, not a network-wide broadcast.
+- API keys are compared in constant time.
+- New `gen-key` command prints a random key.
+
+### Fixed
+- **Command-line flags now win** over environment variables and `config.yaml` (previously `--port 8099` was ignored when `config.yaml` set a port). Environment variables now also beat `config.yaml`, as documented.
+- **`pip install .` and package builds work:** `pyproject.toml` named a build backend that doesn't exist.
+- Version is now one value (`obs_relay.__version__`) used by the CLI, API and package; `pyproject.toml` said 1.0.0.
+- PyInstaller build bundles `config.yaml.example` and the overlay module, and works on Windows.
+
+### Changed
+- `config.yaml` and `playlist_state.json` are no longer tracked: copy `config.yaml.example` to `config.yaml` (or run `init-config`). **If you edited `config.yaml` in your clone, copy it somewhere safe before pulling.**
+- `requirements-dev.txt` lists the test tools (`pytest-asyncio` was missing, so half the tests failed).
+- Tests run in GitHub Actions on macOS, Windows and Linux; pushing a `v*` tag builds standalone programs and the Python package and publishes a GitHub Release.
+
+---
+
 ## [1.1.0] — 2026-02-24
 
 ### Added

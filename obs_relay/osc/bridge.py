@@ -15,6 +15,9 @@ TouchOSC address map (configurable via osc_map in config.yaml):
   /obs/volume/{source}  [0.0–1.0] → set volume
   /obs/mute/{source}    [0/1]     → mute/unmute
 
+Security (v1.2.0): when listening on a network address, only messages from
+the IPs in `allowed_hosts` are acted on; everything else is dropped and logged.
+
 Feedback messages sent back:
   /obs/state/scene            → current scene name
   /obs/state/stream           → 0 or 1
@@ -25,8 +28,9 @@ Feedback messages sent back:
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +44,47 @@ except ImportError:
     log.warning("python-osc not installed. OSC bridge disabled.")
 
 
+def _is_loopback(ip: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip).is_loopback
+    except ValueError:
+        return False
+
+
+def sender_allowed(sender_ip: str, allowed_hosts: Iterable[str]) -> bool:
+    """Messages from this machine are always allowed; others must be listed."""
+    return _is_loopback(sender_ip) or sender_ip in set(allowed_hosts)
+
+
+if OSC_AVAILABLE:
+    class FilteringDispatcher(Dispatcher):
+        """A Dispatcher that drops packets from senders not in allowed_hosts."""
+
+        def __init__(self, allowed_hosts: Iterable[str]):
+            super().__init__()
+            self.allowed_hosts = list(allowed_hosts)
+            self._warned: set[str] = set()
+
+        def _allowed(self, client_address) -> bool:
+            ip = client_address[0] if client_address else ""
+            if sender_allowed(ip, self.allowed_hosts):
+                return True
+            if ip not in self._warned:
+                self._warned.add(ip)
+                log.warning(f"[OSC] Ignoring messages from {ip}: not in osc.allowed_hosts")
+            return False
+
+        def call_handlers_for_packet(self, data, client_address):
+            if not self._allowed(client_address):
+                return []
+            return super().call_handlers_for_packet(data, client_address)
+
+        async def async_call_handlers_for_packet(self, data, client_address):
+            if not self._allowed(client_address):
+                return []
+            return await super().async_call_handlers_for_packet(data, client_address)
+
+
 class OSCBridge:
     """
     UDP OSC server that translates TouchOSC / Open Sound Control messages
@@ -48,10 +93,11 @@ class OSCBridge:
 
     def __init__(
         self,
-        listen_host: str = "0.0.0.0",
+        listen_host: str = "127.0.0.1",
         listen_port: int = 9000,
         reply_port: int = 9001,
-        client_host: str = "255.255.255.255",
+        client_host: str = "127.0.0.1",
+        allowed_hosts: Optional[Iterable[str]] = None,
         obs_client: Optional[Any] = None,
         preset_manager: Optional[Any] = None,
         playlist_manager: Optional[Any] = None,
@@ -60,6 +106,7 @@ class OSCBridge:
         self.listen_port = listen_port
         self.reply_port = reply_port
         self.client_host = client_host
+        self.allowed_hosts = list(allowed_hosts or [])
 
         self._obs = obs_client
         self._presets = preset_manager
@@ -84,7 +131,11 @@ class OSCBridge:
             log.error("python-osc not installed. Cannot start OSC bridge.")
             return
 
-        dispatcher = Dispatcher()
+        if not _is_loopback(self.listen_host) and not self.allowed_hosts:
+            log.error("OSC not started: listening on a network address needs osc.allowed_hosts.")
+            return
+
+        dispatcher = FilteringDispatcher(self.allowed_hosts)
         self._setup_dispatcher(dispatcher)
 
         self._server = AsyncIOOSCUDPServer(
@@ -93,7 +144,12 @@ class OSCBridge:
             asyncio.get_running_loop(),
         )
         self._transport, _ = await self._server.create_serve_endpoint()
-        self._reply_client = SimpleUDPClient(self.client_host, self.reply_port)
+        self._reply_client = SimpleUDPClient(
+            self.client_host, self.reply_port,
+            allow_broadcast=self.client_host.endswith(".255"),
+        )
+        if self.client_host.endswith(".255"):
+            log.warning(f"[OSC] Feedback is broadcast to {self.client_host}: every device on the network can read it.")
         self._running = True
         log.info(f"OSC bridge listening on {self.listen_host}:{self.listen_port} → reply to {self.client_host}:{self.reply_port}")
 

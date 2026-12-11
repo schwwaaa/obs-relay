@@ -1,0 +1,71 @@
+# Builds standalone obs-relay apps and the Python package, and publishes them
+# as a GitHub Release. Runs when a version tag is pushed, e.g.:
+#   git tag v1.2.0 && git push origin v1.2.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  standalone:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: obs-relay-linux-x64
+          - os: macos-latest
+            asset: obs-relay-macos-arm64
+          - os: windows-latest
+            asset: obs-relay-windows-x64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python scripts/build.py --name obs-relay
+      - name: Rename for the release
+        shell: bash
+        run: |
+          src=dist/obs-relay; [ -f dist/obs-relay.exe ] && src=dist/obs-relay.exe
+          mv "$src" "dist/${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/*
+
+  publish:
+    needs: [standalone, package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" out/* \
+            --title "obs-relay ${{ github.ref_name }}" \
+            --notes-file .github/release-notes.md

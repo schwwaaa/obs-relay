@@ -903,9 +903,14 @@ tr:nth-child(even) td { background: rgba(255,255,255,.012); }
 <pre><button class="copy-pre" onclick="copyCode(this)">copy</button>python run.py start</pre>
 <p style="font-size:13px;margin-top:6px;">You should see this startup output:</p>
 <pre><span class="ok">✓ OBS</span>       localhost:4455 (connected)
-<span class="ok">✓ API</span>       http://0.0.0.0:8080
-<span class="ok">✓ WS</span>        ws://0.0.0.0:8080/ws
-<span class="ok">✓ Docs</span>      http://localhost:8080/docs</pre>
+<span class="ok">✓ API</span>       http://127.0.0.1:8080
+<span class="ok">✓ WS</span>        ws://127.0.0.1:8080/ws
+<span class="ok">✓ Auth</span>      No API key — reachable from this machine only
+<span class="ok">✓ Docs</span>      http://127.0.0.1:8080/docs</pre>
+<div class="callout callout-warn" style="margin-top:8px;">
+<div class="callout-title">Controlling OBS from another device</div>
+            Out of the box obs-relay only accepts control from this computer. To use a phone, tablet or TouchOSC, run <code>python run.py gen-key</code>, then in <code>config.yaml</code> set <code>api.host: "0.0.0.0"</code> and <code>api.api_key</code> to that key; for TouchOSC also set <code>osc.listen_host: "0.0.0.0"</code> and list the device's IP under <code>osc.allowed_hosts</code>. obs-relay refuses to start on the network without these, and says which setting is missing.
+          </div>
 <div class="callout callout-warn" style="margin-top:8px;">
 <div class="callout-title">If OBS shows "pending reconnect"</div>
             The server still starts — it will reconnect automatically when OBS is available. But all <code>/obs/*</code> routes will return 503 until it connects.
@@ -1164,6 +1169,7 @@ curl -X POST http://localhost:8080/overlay/trigger \
 <div class="diag-body">
 <div class="diag-causes">
 <div class="diag-cause"><span class="diag-bullet">→</span> <div>You set an <code>api_key</code> in config.yaml but aren't sending it in requests.</div></div>
+<div class="diag-cause"><span class="diag-bullet">→</span> <div>In a browser, a page on another address is blocked unless its origin is listed in <code>api.cors_origins</code>. A page opened straight from a file has the origin <code>null</code>.</div></div>
 </div>
 <pre><button class="copy-pre" onclick="copyCode(this)">copy</button><span class="comment"># Add to all REST requests:</span>
 curl -H "Authorization: Bearer YOUR_KEY" \
@@ -1181,6 +1187,7 @@ ws://localhost:8080/ws?token=YOUR_KEY</pre>
 <div class="section-num">Section 06</div>
 <h2>Using the GUI Prototyper</h2>
 <p>Open <code>obs_relay_gui.html</code> directly in your browser — no web server needed.</p>
+<p style="font-size:13px;">Since v1.2.0 the API refuses calls from other web pages unless you allow them. For a page opened from a file, add <code>cors_origins: ["null"]</code> under <code>api</code> in <code>config.yaml</code> while you use it, and remove it afterwards.</p>
 <ul class="steps">
 <li>
 <div class="step-n">1</div>

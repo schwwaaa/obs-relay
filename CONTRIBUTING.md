@@ -5,12 +5,12 @@ Thanks for wanting to contribute. Here's how to get set up and what to know befo
 ## Setup
 
 ```bash
-git clone https://github.com/YOUR_ORG/obs-relay.git
+git clone https://github.com/schwwaaa/obs-relay.git
 cd obs-relay
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-pip install pytest pytest-asyncio black ruff
+pip install -r requirements-dev.txt
 pip install -e .
 ```
 

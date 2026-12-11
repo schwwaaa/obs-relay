@@ -17,6 +17,9 @@ def build(name: str = "obs-relay", onefile: bool = True, platform_hint: str = ""
     root = Path(__file__).parent.parent
     entry = root / "obs_relay" / "_entry.py"
 
+    import os
+    sep = os.pathsep  # PyInstaller --add-data uses ';' on Windows, ':' elsewhere
+
     # Write entry script
     entry.write_text(
         "import sys\n"
@@ -30,14 +33,15 @@ def build(name: str = "obs-relay", onefile: bool = True, platform_hint: str = ""
         "--name", name,
         "--clean",
         "--noconfirm",
-        "--add-data", f"{root / 'config.yaml'}:.",
-        "--add-data", f"{root / 'playlists'}:playlists",
+        "--add-data", f"{root / 'config.yaml.example'}{sep}.",
+        "--add-data", f"{root / 'playlists'}{sep}playlists",
         "--hidden-import", "obs_relay.config.settings",
         "--hidden-import", "obs_relay.core.obs_client",
         "--hidden-import", "obs_relay.api.server",
         "--hidden-import", "obs_relay.osc.bridge",
         "--hidden-import", "obs_relay.playlist.manager",
         "--hidden-import", "obs_relay.scenes.presets",
+        "--hidden-import", "obs_relay.overlay.manager",
         "--hidden-import", "uvicorn.lifespan.on",
         "--hidden-import", "uvicorn.protocols.http.auto",
         "--hidden-import", "uvicorn.protocols.websockets.auto",
